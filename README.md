@@ -25,7 +25,7 @@ tugas JavaTekno Internship Project 2026.
 - [x] Migrasi database dan model (12 tabel)
 - [x] Seeder: admin, kategori, kendaraan, kursi, rute, jadwal, template WhatsApp
 - [x] `BookingService`: pesanan bus dan mobil, anti double-booking, perpindahan status, pembatalan otomatis
-- [ ] Test otomatis `BookingService`
+- [x] Test otomatis `BookingService`
 - [ ] Pembayaran: unggah bukti dan verifikasi admin
 - [ ] Halaman customer: katalog, booking bus/mobil, seat map, cek booking
 - [ ] Tiket / invoice digital
