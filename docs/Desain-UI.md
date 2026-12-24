@@ -150,6 +150,8 @@ Jika bukti ditolak: tampil alasan + tombol "Upload ulang bukti".
 
 ## 3. Wireframe Admin
 
+> Tampilan admin dibangun dengan Filament. Wireframe di bawah adalah panduan isi dan aksi tiap halaman, bukan tata letak piksel.
+
 ### I. Dashboard
 ```
 ┌───────┬──────────────────────────────────────┐

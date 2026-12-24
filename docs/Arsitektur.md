@@ -8,6 +8,7 @@
 |--------------|---------|--------|
 | Next.js + REST API terpisah | Laravel monolit, Blade + Alpine + Tailwind | Sesuai stack proyek; lebih sederhana; tanpa CORS/JWT |
 | PostgreSQL + Redis + S3/MinIO | MySQL, lock via DB, storage lokal privat | Tidak menambah dependency/infrastruktur tanpa izin |
+| Admin: CRUD manual + Breeze (versi 2) | Admin: Filament; customer: Blade + Alpine tanpa Breeze | Mentor membebaskan cara pengerjaan selama bisa dijelaskan; hemat waktu 2 minggu |
 | Seat lock draft 15 menit via Redis | Booking `pending` langsung menahan kursi (transaksi + `lockForUpdate`) | Konsisten dengan business rule & aturan anti double-booking |
 | Hanya skema bus | Skema mendukung **mobil per rentang tanggal** | Ketentuan mencakup mobil dan bus |
 | Satu status booking campur pembayaran | `bookings.status` dan `payments.status` terpisah | Ketentuan: lihat status pemesanan & pembayaran |
@@ -18,7 +19,7 @@
 ```
 ┌────────────────────────────────────────────────────────┐
 │                  Browser (Customer / Admin)            │
-│          Blade + Alpine.js + Tailwind (responsive)     │
+│  Customer: Blade+Alpine+Tailwind   Admin: Filament     │
 └───────────────────────┬────────────────────────────────┘
                         │ HTTPS
 ┌───────────────────────▼────────────────────────────────┐
@@ -35,7 +36,7 @@
         │                             │
    ┌────▼─────┐     ┌─────────────────▼───┐   ┌──────────────┐
    │  MySQL   │     │ Storage privat      │   │ WA Gateway   │
-   │          │     │ (bukti bayar, foto) │   │ (Adapter)    │
+   │          │     │ (foto, bukti bayar) │   │ (Adapter)    │
    └──────────┘     └─────────────────────┘   └──────────────┘
                                               ┌──────────────┐
                                               │ Midtrans Snap│ (Should, sandbox)
@@ -47,16 +48,17 @@
 | Layer | Teknologi |
 |-------|-----------|
 | Backend | Laravel 13, PHP 8.3 |
-| Frontend | Blade, Alpine.js, Tailwind (Laravel Breeze) |
+| Frontend customer | Blade, Alpine.js, Tailwind CSS (tanpa Breeze: customer tidak login) |
+| Panel admin | Filament 5 (Livewire 4) |
 | Database | MySQL |
-| Auth admin | Laravel Breeze (session) + kolom `role` / middleware `admin` |
+| Auth admin | Login bawaan Filament (session); akses dibatasi `role = admin` lewat `canAccessPanel()` |
 | Queue | Driver `database` (bawaan, tanpa Redis) |
-| Storage | Disk lokal privat (`storage/app/private`) |
+| Storage | Foto kendaraan: disk `public` (tampil di katalog). Bukti bayar: disk lokal privat (`storage/app/private`), hanya admin |
 | WhatsApp | Fonnte / Wablas / WA Cloud API lewat `WhatsAppAdapter` |
 | Pembayaran | Transfer manual (Must), Midtrans Snap sandbox (Should) |
 | Deploy | VPS + Nginx + PHP-FPM (Docker opsional) |
 
-> Tidak ada package baru di luar bawaan Laravel/Breeze pada v1. Package tambahan (PDF, Excel, Midtrans SDK) hanya setelah disetujui.
+> Satu-satunya package tambahan v1 adalah Filament (panel admin), dengan dasar mentor membebaskan cara pengerjaan selama bisa dijelaskan. Package lain (PDF, Excel, Midtrans SDK) hanya setelah disetujui.
 
 ## 4. Modul
 
@@ -164,24 +166,33 @@ POST /cek-booking                       Verifikasi kode + WA (throttle 10/menit)
 GET  /booking/{code}/tiket              Tiket/invoice (signed URL / sesi hasil cek)
 ```
 
-### Admin (middleware `auth`, `admin`)
-```
-GET  /admin                             Dashboard
-resource /admin/kendaraan, /admin/kategori, /admin/rute, /admin/jadwal
-resource /admin/kursi (per kendaraan)
-GET  /admin/pemesanan, /admin/pemesanan/{booking}
-POST /admin/pemesanan/{booking}/terima | /tolak | /status
-POST /admin/pembayaran/{payment}/verifikasi | /tolak
-GET  /admin/pembayaran/{payment}/bukti  (stream file privat)
-GET  /admin/pelanggan
-GET  /admin/laporan
-POST /admin/whatsapp/kirim/{booking}
-resource /admin/template-wa
-```
+### Admin (Filament, path `/admin`)
+
+Panel admin dibangun dengan Filament. Setiap menu adalah *Resource* atau halaman Filament; tombol aksi hanya memanggil Service, tidak mengubah kolom status secara langsung.
+
+| Menu admin | Komponen Filament | FR |
+|------------|-------------------|----|
+| Dashboard | Widget Stats Overview + Chart | A02 |
+| Kendaraan | `VehicleResource` (termasuk `price_per_day` mobil) | A03, A05 |
+| Kategori & jenis layanan | `VehicleCategoryResource` | A04 |
+| Rute & lokasi | `TravelRouteResource` | A06 |
+| Jadwal & tarif per kursi | `ScheduleResource` | A05, A07 |
+| Konfigurasi kursi bus | Halaman/form kustom (grid kursi per kendaraan) | A08 |
+| Pemesanan (daftar, filter, detail) | `BookingResource` | A09, A10 |
+| Terima, tolak, ubah status perjalanan | Action -> `BookingService::transition()` | A12, A13 |
+| Pembayaran | `PaymentResource`; Action Verifikasi/Tolak -> `PaymentService` | A11 |
+| Bukti bayar | Route admin yang men-stream file privat | A11 |
+| Pelanggan | `CustomerResource` (hanya baca, KTP dimasking) | A14 |
+| Laporan | Halaman kustom dengan filter periode | A15 |
+| Kirim WA | Action -> `NotificationService` | A16 |
+| Template WA | `WhatsappTemplateResource` | A17 |
+
+Akses panel dibatasi lewat `User::canAccessPanel()`: hanya `role = admin`.
 
 ## 8. Keamanan & Non-Fungsional
 
 - CSRF, Form Request validation, escape Blade default.
+- Panel admin hanya untuk `role = admin` (`canAccessPanel()`); tidak ada registrasi publik.
 - `throttle` pada cek booking, upload bukti, dan pembuatan booking.
 - Upload: validasi MIME + ekstensi + ukuran ≤ 2 MB, nama file di-random, disimpan privat, diakses via route admin.
 - Cek booking memakai kode + nomor WA; pesan error generik agar kode tidak bisa dienumerasi.

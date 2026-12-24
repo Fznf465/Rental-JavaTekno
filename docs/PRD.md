@@ -184,7 +184,7 @@ Nomor FR-A mengikuti nomor poin di ketentuan (B.1–B.17).
 
 ## 15. Asumsi & Pertanyaan Terbuka
 
-- Stack mengikuti proyek yang sedang dikerjakan: Laravel + MySQL + Blade/Alpine (lihat Arsitektur).
+- Stack mengikuti proyek yang sedang dikerjakan: Laravel + MySQL + Blade/Alpine untuk customer, Filament untuk panel admin (lihat Arsitektur).
 - Provider WA (Fonnte/Wablas/WA Cloud API) dipilih saat implementasi; dibungkus Adapter agar mudah diganti.
 - Harga bus diasumsikan **per kursi**; harga mobil **per hari**. Perlu konfirmasi mentor.
 - Apakah mobil perlu opsi "dengan sopir"? Belum ada di ketentuan → tidak dimasukkan v1.

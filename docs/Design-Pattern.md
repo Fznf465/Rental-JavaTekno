@@ -38,7 +38,7 @@ $this->bookingService->transition($booking, BookingStatus::Confirmed, actor: $ad
 // validasi transisi -> update -> tulis booking_status_logs -> dispatch event
 ```
 
-## 2. Frontend (Blade + Alpine)
+## 2. Frontend (Blade + Alpine untuk customer, Filament untuk admin)
 
 | Pattern | Penerapan |
 |---------|-----------|
@@ -47,6 +47,7 @@ $this->bookingService->transition($booking, BookingStatus::Confirmed, actor: $ad
 | Progressive Enhancement | Form tetap bisa submit tanpa JS; Alpine hanya memperkaya |
 | Partial / Layout | Layout `guest`, `admin` terpisah |
 | Fetch Wrapper kecil | Ambil `/jadwal/{id}/kursi` (JSON) untuk refresh ketersediaan |
+| Filament Resource + Action | Admin: satu Resource per tabel; Action (Terima, Tolak, Verifikasi) hanya memanggil Service |
 
 ## 3. Integrasi
 
@@ -56,7 +57,8 @@ $this->bookingService->transition($booking, BookingStatus::Confirmed, actor: $ad
 
 ## 4. Anti-Pattern yang Dihindari
 
-- Logika bisnis di controller atau Blade.
+- Logika bisnis di controller, Blade, atau Action Filament.
+- Mengubah kolom `status` langsung dari Filament (selalu lewat `BookingService` / `PaymentService`).
 - Query di view.
 - Status sebagai beberapa boolean (`is_paid`, `is_confirmed`) — pakai enum.
 - File bukti bayar disimpan di folder publik.

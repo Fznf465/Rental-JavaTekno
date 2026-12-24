@@ -1,6 +1,6 @@
 # Design System — JavaTekno Rental
 
-> Versi 2 — implementasi memakai Tailwind CSS (bawaan Laravel Breeze) + Alpine.js + Blade components.
+> Versi 3 — halaman customer memakai Tailwind CSS + Alpine.js + Blade components. Panel admin memakai komponen bawaan Filament, dengan warna utama disamakan dengan token `primary`.
 
 ## 1. Prinsip
 
@@ -57,6 +57,8 @@
 | `<x-toast>` | success, error, info | Semua |
 | `<x-stat-card>` | angka + label + tren | Dashboard |
 | `<x-ticket>` | layout tiket/invoice siap cetak | Tiket digital |
+
+> **Catatan admin:** `x-modal`, `x-table`, `x-stat-card`, dan `x-toast` dipakai di halaman customer. Di admin padanannya adalah Modal, Table, Stats Widget, dan Notification milik Filament, jadi tidak dibuat ulang.
 
 > **Koreksi:** state seat `locked` dihapus dari UI customer karena kursi dikunci lewat booking `pending` (tampil sebagai *taken*). Badge disesuaikan dengan status baru (pesanan & pembayaran terpisah).
 
