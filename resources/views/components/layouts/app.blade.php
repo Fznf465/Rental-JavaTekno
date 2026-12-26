@@ -46,6 +46,12 @@
         </nav>
     </header>
 
+    @if (session('notice'))
+        <div class="border-b border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm text-amber-800" role="status">
+            {{ session('notice') }}
+        </div>
+    @endif
+
     <main class="flex-1">
         {{ $slot }}
     </main>
