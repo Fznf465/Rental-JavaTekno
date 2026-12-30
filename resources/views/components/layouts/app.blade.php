@@ -15,7 +15,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="flex min-h-screen flex-col bg-neutral-50 text-neutral-900 antialiased">
-    <header class="sticky top-0 z-30 border-b border-neutral-200 bg-white/90 backdrop-blur" x-data="{ open: false }">
+    <header class="sticky top-0 z-30 print:hidden border-b border-neutral-200 bg-white/90 backdrop-blur" x-data="{ open: false }">
         <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
             <a href="{{ route('home') }}" class="text-lg font-bold text-primary-600">{{ config('app.name') }}</a>
 
@@ -47,7 +47,7 @@
     </header>
 
     @if (session('notice'))
-        <div class="border-b border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm text-amber-800" role="status">
+        <div class="border-b border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm text-amber-800 print:hidden" role="status">
             {{ session('notice') }}
         </div>
     @endif
@@ -56,7 +56,7 @@
         {{ $slot }}
     </main>
 
-    <footer class="border-t border-neutral-200 bg-white">
+    <footer class="border-t border-neutral-200 bg-white print:hidden">
         <div class="mx-auto max-w-6xl px-4 py-6 text-sm text-neutral-500">
             &copy; {{ date('Y') }} {{ config('app.name') }}. Pemesanan tanpa daftar akun.
         </div>

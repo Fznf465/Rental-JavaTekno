@@ -2,45 +2,77 @@
     use App\Support\Money;
 
     $seatNumbers = $booking->seats->sortBy(fn ($s) => (int) $s->seat_number)->pluck('seat_number')->implode(', ');
+    $isBus = $booking->schedule !== null;
 @endphp
 
 <x-layouts.app :title="'Tiket '.$booking->booking_code">
-    <div class="mx-auto max-w-2xl px-4 py-10">
-        <div class="rounded-xl border-2 border-dashed border-neutral-300 bg-white p-6 sm:p-8">
-            <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="mx-auto max-w-2xl px-4 py-10 print:max-w-none print:p-0">
+        <article class="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm print:rounded-none print:shadow-none [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+            {{-- Kepala tiket --}}
+            <header class="flex items-start justify-between gap-4 bg-primary-600 px-6 py-5 text-white sm:px-8">
                 <div>
-                    <p class="text-sm text-neutral-500">{{ config('app.name') }}</p>
-                    <h1 class="text-2xl font-bold">E-Tiket</h1>
+                    <p class="text-xs font-medium uppercase tracking-widest text-white/70">{{ config('app.name') }}</p>
+                    <h1 class="mt-1 text-2xl font-bold">E-Tiket {{ $isBus ? 'Bus' : 'Sewa Mobil' }}</h1>
                 </div>
-                <x-status-badge :label="$booking->status->label()" :color="$booking->status->color()" />
+                <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-primary-700">{{ $booking->status->label() }}</span>
+            </header>
+
+            {{-- Rute / tanggal --}}
+            <div class="px-6 pt-6 sm:px-8">
+                @if ($isBus)
+                    <div class="flex items-center gap-3 text-xl font-bold sm:text-2xl">
+                        <span>{{ $booking->schedule->route->origin }}</span>
+                        <span class="text-primary-600" aria-hidden="true">&rarr;</span>
+                        <span>{{ $booking->schedule->route->destination }}</span>
+                    </div>
+                    <p class="mt-1 text-neutral-600">
+                        {{ $booking->start_date->translatedFormat('l, d F Y') }} &middot; pukul {{ substr($booking->pickup_time, 0, 5) }}
+                    </p>
+                @else
+                    <p class="text-xl font-bold sm:text-2xl">{{ $booking->vehicle->name }}</p>
+                    <p class="mt-1 text-neutral-600">
+                        {{ $booking->start_date->translatedFormat('d F Y') }} &ndash; {{ $booking->end_date->translatedFormat('d F Y') }}
+                    </p>
+                @endif
+
+                <div class="mt-5 rounded-xl bg-primary-100 px-4 py-3 [print-color-adjust:exact]">
+                    <p class="text-xs font-medium uppercase tracking-wide text-primary-700">Kode booking</p>
+                    <p class="mt-0.5 break-all font-mono text-2xl font-bold tracking-wide text-neutral-900">{{ $booking->booking_code }}</p>
+                </div>
             </div>
 
-            <p class="mt-6 text-sm text-neutral-500">Kode booking</p>
-            <p class="text-3xl font-bold tracking-tight">{{ $booking->booking_code }}</p>
+            {{-- Garis sobekan --}}
+            <div class="relative my-6 print:my-4" aria-hidden="true">
+                <div class="border-t-2 border-dashed border-neutral-300"></div>
+                <span class="absolute -left-3 -top-3 h-6 w-6 rounded-full bg-neutral-50 ring-1 ring-neutral-200 print:hidden"></span>
+                <span class="absolute -right-3 -top-3 h-6 w-6 rounded-full bg-neutral-50 ring-1 ring-neutral-200 print:hidden"></span>
+            </div>
 
-            <dl class="mt-6 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-                <div><dt class="text-neutral-500">Pemesan</dt><dd class="font-medium">{{ $booking->customer->name }}</dd></div>
-                <div><dt class="text-neutral-500">NIK</dt><dd class="font-medium">{{ $booking->customer->maskedNik() }}</dd></div>
-                <div><dt class="text-neutral-500">WhatsApp</dt><dd class="font-medium">{{ $booking->customer->whatsapp }}</dd></div>
-                <div><dt class="text-neutral-500">Kendaraan</dt><dd class="font-medium">{{ $booking->vehicle->name }}</dd></div>
-                @if ($booking->schedule)
-                    <div><dt class="text-neutral-500">Rute</dt><dd class="font-medium">{{ $booking->schedule->route->origin }} &rarr; {{ $booking->schedule->route->destination }}</dd></div>
-                    <div><dt class="text-neutral-500">Berangkat</dt><dd class="font-medium">{{ $booking->start_date->translatedFormat('d F Y') }}, {{ substr($booking->pickup_time, 0, 5) }}</dd></div>
-                    <div><dt class="text-neutral-500">Kursi</dt><dd class="font-medium">{{ $seatNumbers }}</dd></div>
-                @else
-                    <div><dt class="text-neutral-500">Tanggal</dt><dd class="font-medium">{{ $booking->start_date->translatedFormat('d F Y') }} &ndash; {{ $booking->end_date->translatedFormat('d F Y') }}</dd></div>
+            {{-- Rincian --}}
+            <dl class="grid gap-x-8 gap-y-4 px-6 pb-2 text-sm sm:grid-cols-2 sm:px-8">
+                <div><dt class="text-neutral-500">Nama pemesan</dt><dd class="mt-0.5 font-semibold">{{ $booking->customer->name }}</dd></div>
+                <div><dt class="text-neutral-500">NIK</dt><dd class="mt-0.5 font-semibold">{{ $booking->customer->maskedNik() }}</dd></div>
+                <div><dt class="text-neutral-500">WhatsApp</dt><dd class="mt-0.5 font-semibold">{{ $booking->customer->whatsapp }}</dd></div>
+                <div><dt class="text-neutral-500">Kendaraan</dt><dd class="mt-0.5 font-semibold">{{ $booking->vehicle->name }}</dd></div>
+                @if ($isBus)
+                    <div><dt class="text-neutral-500">Nomor kursi</dt><dd class="mt-0.5 text-lg font-bold">{{ $seatNumbers }}</dd></div>
                 @endif
-                <div><dt class="text-neutral-500">Titik jemput</dt><dd class="font-medium">{{ $booking->pickup_location }}</dd></div>
-                <div><dt class="text-neutral-500">Tujuan</dt><dd class="font-medium">{{ $booking->destination }}</dd></div>
+                <div><dt class="text-neutral-500">Titik jemput</dt><dd class="mt-0.5 font-semibold">{{ $booking->pickup_location }}</dd></div>
+                <div><dt class="text-neutral-500">Tujuan</dt><dd class="mt-0.5 font-semibold">{{ $booking->destination }}</dd></div>
             </dl>
 
-            <p class="mt-6 border-t border-neutral-200 pt-4">
-                Total dibayar: <strong class="text-xl">{{ Money::rupiah($booking->total_price) }}</strong>
-                <span class="text-sm text-neutral-500">({{ $booking->payment->status->label() }})</span>
-            </p>
-        </div>
+            {{-- Total --}}
+            <footer class="mt-6 flex items-center justify-between gap-4 border-t border-neutral-200 bg-neutral-50 px-6 py-4 sm:px-8 [print-color-adjust:exact]">
+                <span class="text-sm text-neutral-600">Total dibayar ({{ $booking->payment->status->label() }})</span>
+                <strong class="text-2xl">{{ Money::rupiah($booking->total_price) }}</strong>
+            </footer>
+        </article>
 
-        <div class="mt-6 flex flex-wrap gap-3 print:hidden">
+        <p class="mt-4 text-center text-xs text-neutral-500">
+            Tunjukkan tiket ini beserta kartu identitas saat keberangkatan.
+        </p>
+
+        <div class="mt-6 flex flex-wrap justify-center gap-3 print:hidden">
             <button type="button" onclick="window.print()"
                     class="rounded-lg bg-primary-600 px-6 py-3 text-sm font-semibold text-white hover:bg-primary-700">Cetak tiket</button>
             <a href="{{ route('booking.pay', $booking->booking_code) }}"

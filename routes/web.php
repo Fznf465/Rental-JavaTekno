@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\PaymentProofController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\HomeController;
@@ -21,6 +22,9 @@ Route::get('/booking/create', [BookingController::class, 'create'])->name('booki
 Route::post('/booking', [BookingController::class, 'store'])
     ->middleware('throttle:10,1')
     ->name('booking.store');
+Route::post('/booking/mobil', [BookingController::class, 'storeCar'])
+    ->middleware('throttle:10,1')
+    ->name('booking.store.car');
 
 Route::get('/booking/{booking:booking_code}/bayar', [PaymentPageController::class, 'show'])
     ->middleware('throttle:60,1')
@@ -41,3 +45,6 @@ Route::get('/booking/{booking:booking_code}/tiket', [TrackingController::class, 
 Route::post('/booking/{booking:booking_code}/batal', [TrackingController::class, 'cancel'])
     ->middleware('throttle:10,1')
     ->name('booking.cancel');
+
+// Bukti transfer untuk admin (disajikan dari disk privat; hanya admin yang login).
+Route::get('/berkas/bukti/{payment}', PaymentProofController::class)->name('admin.payment-proof');
