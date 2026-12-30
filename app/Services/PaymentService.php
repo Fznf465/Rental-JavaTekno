@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\BookingStatus;
+use App\Events\BookingNotificationRequested;
 use App\Enums\PaymentStatus;
 use App\Exceptions\PaymentException;
 use App\Models\Booking;
@@ -79,6 +80,7 @@ class PaymentService
                 ]);
 
                 $this->log($locked, 'customer', null, 'Bukti pembayaran diunggah');
+                BookingNotificationRequested::afterCommit($locked, 'payment_waiting');
 
                 return $payment;
             });
@@ -119,6 +121,7 @@ class PaymentService
             ]);
 
             $this->log($booking, 'admin', $adminId, 'Pembayaran diverifikasi lunas');
+            BookingNotificationRequested::afterCommit($booking, 'payment_verified');
 
             return $locked;
         });
@@ -148,6 +151,7 @@ class PaymentService
             ]);
 
             $this->log($booking, 'admin', $adminId, 'Bukti pembayaran ditolak: '.$reason);
+            BookingNotificationRequested::afterCommit($booking, 'payment_rejected');
 
             return $locked;
         });

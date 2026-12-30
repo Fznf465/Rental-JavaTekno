@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\BookingStatus;
+use App\Events\BookingNotificationRequested;
 use App\Enums\PaymentStatus;
 use App\Enums\ServiceType;
 use App\Exceptions\BookingException;
@@ -188,6 +189,18 @@ class BookingService
 
             $this->log($locked, $from, $to, $actorType, $actorId, $note);
 
+            $notification = match (true) {
+                $to === BookingStatus::Confirmed => 'booking_confirmed',
+                $to === BookingStatus::Rejected => 'booking_rejected',
+                $to === BookingStatus::Cancelled && $actorType === 'system' => 'booking_expired',
+                $to === BookingStatus::Cancelled => 'booking_cancelled',
+                default => null,
+            };
+
+            if ($notification !== null) {
+                BookingNotificationRequested::afterCommit($locked, $notification);
+            }
+
             return $locked;
         });
     }
@@ -274,7 +287,7 @@ class BookingService
 
         $this->log($booking, null, BookingStatus::Pending, 'customer', null, 'Pemesanan dibuat');
 
-        // Nanti: dispatch event BookingCreated di sini (listener kirim WA, setelah commit).
+        BookingNotificationRequested::afterCommit($booking, 'booking_created');
 
         return $booking;
     }
