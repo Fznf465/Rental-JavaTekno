@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\ServiceType;
 use App\Models\Schedule;
+use App\Models\TravelRoute;
 use App\Models\Vehicle;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -64,6 +65,61 @@ class CatalogService
             ->take($limit)
             ->values()
             ->each(fn (Schedule $s) => $s->setAttribute('seats_left', $this->availability->availableSeatCount($s)));
+    }
+
+    /**
+     * Cari jadwal bus berdasarkan rute dan/atau tanggal (alur: rute, tanggal, jadwal, kursi).
+     * Hanya bus aktif, rute aktif, jadwal terbuka yang belum berangkat.
+     *
+     * @return Collection<int, Schedule>
+     */
+    public function searchSchedules(?int $routeId, ?string $date, int $limit = 30): Collection
+    {
+        $query = Schedule::query()
+            ->with(['route', 'vehicle'])
+            ->whereHas('vehicle', fn ($q) => $q->active()->ofType(ServiceType::Bus))
+            ->whereHas('route', fn ($q) => $q->where('is_active', true));
+
+        $this->upcomingOpen($query);
+
+        if ($routeId !== null) {
+            $query->where('route_id', $routeId);
+        }
+
+        if ($date !== null) {
+            $query->whereDate('departure_date', $date);
+        }
+
+        return $query
+            ->orderBy('departure_date')
+            ->orderBy('departure_time')
+            ->limit($limit * 2)
+            ->get()
+            ->filter(fn (Schedule $s) => $this->departure($s)->isFuture())
+            ->take($limit)
+            ->values()
+            ->each(fn (Schedule $s) => $s->setAttribute('seats_left', $this->availability->availableSeatCount($s)));
+    }
+
+    /**
+     * Rute aktif yang punya jadwal bus terbuka (isi pilihan "Rute" di form pencarian).
+     *
+     * @return Collection<int, TravelRoute>
+     */
+    public function busRoutes(): Collection
+    {
+        $routeIds = Schedule::query()
+            ->whereHas('vehicle', fn ($q) => $q->active()->ofType(ServiceType::Bus))
+            ->where('status', 'open')
+            ->whereDate('departure_date', '>=', today())
+            ->select('route_id');
+
+        return TravelRoute::query()
+            ->where('is_active', true)
+            ->whereIn('id', $routeIds)
+            ->orderBy('origin')
+            ->orderBy('destination')
+            ->get();
     }
 
     /** @param  Builder|Relation  $query */

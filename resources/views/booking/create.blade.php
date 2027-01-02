@@ -35,6 +35,9 @@
               x-data="{
                   seats: @js($seatData),
                   selected: @js(array_map('intval', (array) old('seats', []))),
+                  init() {
+                    this.selected = this.selected.filter(id => this.seats.find(s => s.id === id)?.status === 'available');
+                },
                   price: {{ $schedule->price_per_seat }},
                   max: {{ $maxSeats }},
                   toggle(seat) {

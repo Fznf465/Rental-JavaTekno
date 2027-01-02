@@ -61,6 +61,22 @@
                 <div><dt class="text-neutral-500">Tujuan</dt><dd class="mt-0.5 font-semibold">{{ $booking->destination }}</dd></div>
             </dl>
 
+            {{-- Rincian pembayaran (invoice) --}}
+            @php($payment = $booking->payment)
+            <section class="mx-6 mt-6 rounded-xl border border-neutral-200 p-4 text-sm sm:mx-8">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="font-semibold">Rincian pembayaran</h2>
+                    <span class="font-mono text-xs text-neutral-500">INV-{{ $booking->booking_code }}</span>
+                </div>
+                <dl class="mt-3 grid gap-x-8 gap-y-2 sm:grid-cols-2">
+                    <div><dt class="text-neutral-500">Metode</dt><dd class="font-medium">{{ $payment->method === 'midtrans' ? 'Online (Midtrans)' : 'Transfer manual' }}</dd></div>
+                    <div><dt class="text-neutral-500">Status</dt><dd class="font-medium">{{ $payment->status->label() }}</dd></div>
+                    <div><dt class="text-neutral-500">Tanggal pemesanan</dt><dd class="font-medium">{{ $booking->created_at->translatedFormat('d F Y, H:i') }}</dd></div>
+                    <div><dt class="text-neutral-500">Dibayar pada</dt><dd class="font-medium">{{ $payment->paid_at?->translatedFormat('d F Y, H:i') ?? '-' }}</dd></div>
+                    <div class="sm:col-span-2"><dt class="text-neutral-500">Nominal</dt><dd class="font-medium">{{ Money::rupiah($payment->amount) }}</dd></div>
+                </dl>
+            </section>
+
             {{-- Total --}}
             <footer class="mt-6 flex items-center justify-between gap-4 border-t border-neutral-200 bg-neutral-50 px-6 py-4 sm:px-8 [print-color-adjust:exact]">
                 <span class="text-sm text-neutral-600">Total dibayar ({{ $booking->payment->status->label() }})</span>

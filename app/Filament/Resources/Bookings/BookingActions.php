@@ -28,6 +28,7 @@ class BookingActions
             self::verifyPayment(),
             self::rejectProof(),
             self::confirm(),
+            self::reject(),
             self::transition('startTrip', 'Mulai perjalanan', BookingStatus::Ongoing, 'info',
                 fn (Booking $b) => $b->status === BookingStatus::Confirmed),
             self::transition('complete', 'Selesaikan', BookingStatus::Completed, 'success',
@@ -73,6 +74,27 @@ class BookingActions
     {
         return self::transition('confirmBooking', 'Konfirmasi pemesanan', BookingStatus::Confirmed, 'success',
             fn (Booking $b) => $b->status === BookingStatus::Pending && $b->payment?->status === PaymentStatus::Paid);
+    }
+
+    /** Admin menolak pemesanan baru (status "Ditolak"). Beda dengan Batalkan: khusus pemesanan yang masih menunggu. */
+    private static function reject(): Action
+    {
+        return Action::make('rejectBooking')
+            ->label('Tolak pemesanan')
+            ->icon('heroicon-o-hand-raised')
+            ->color('danger')
+            ->modalDescription('Pemesanan ditolak dan kursi dilepas. Jika pembayaran sudah lunas, pengembalian dana dilakukan manual.')
+            ->schema([
+                Textarea::make('reason')->label('Alasan penolakan')->required()->maxLength(300),
+            ])
+            ->visible(fn (Booking $record) => $record->status === BookingStatus::Pending
+                // Bukti yang menunggu diperiksa harus diputuskan dulu (verifikasi atau tolak bukti).
+                && ! self::waitingVerification($record))
+            ->action(function (Booking $record, array $data) {
+                self::guard(function () use ($record, $data) {
+                    app(BookingService::class)->transition($record, BookingStatus::Rejected, 'admin', (int) auth()->id(), $data['reason']);
+                }, $record, 'Pemesanan ditolak dan kursi dilepas.');
+            });
     }
 
     private static function cancel(): Action

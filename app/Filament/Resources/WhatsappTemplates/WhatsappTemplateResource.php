@@ -55,7 +55,7 @@ class WhatsappTemplateResource extends Resource
             TextInput::make('key')->label('Kejadian')->disabled()->dehydrated(false)
                 ->formatStateUsing(fn (?string $state) => MessageTemplates::LABELS[$state] ?? $state),
             Textarea::make('message')->label('Isi pesan')->required()->rows(7)->maxLength(1000)
-                ->helperText('Variabel yang bisa dipakai: {kode} {nama} {total} {jadwal} {kursi} {link_cek}'),
+                ->helperText('Variabel yang bisa dipakai: {kode} {nama} {total} {jadwal} {kursi} {link_cek} {alasan}'),
         ]);
     }
 

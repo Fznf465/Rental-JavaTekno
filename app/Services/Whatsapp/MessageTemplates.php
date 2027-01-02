@@ -4,7 +4,9 @@ namespace App\Services\Whatsapp;
 
 /**
  * Isi bawaan template. Dipakai seeder dan sebagai cadangan bila template belum ada di database.
- * Variabel: {kode} {nama} {total} {jadwal} {kursi} {link_cek}
+ * Variabel: {kode} {nama} {total} {jadwal} {kursi} {link_cek} {alasan}
+ * {alasan} = alasan tolak bukti, tolak pemesanan, atau pembatalan. Bila tidak dipakai di template penolakan/pembatalan,
+ * baris "Alasan: ..." ditambahkan otomatis oleh WhatsappNotifier.
  */
 class MessageTemplates
 {
